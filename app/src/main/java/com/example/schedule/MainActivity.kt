@@ -66,7 +66,13 @@ class MainActivity : AppCompatActivity() {
             p.drop(1).forEach { item ->
                 val f = item.split("|").map { it.trim() }
                 if (f.size >= 2 && f[1].isNotEmpty()) {
-                    days[idx].add(Lesson(f[0], f[1], f.getOrElse(2) { "" }))
+                    val slotNum = f[0]
+                    val slotData = slots.firstOrNull { it.num == slotNum }
+                    if (slotData != null) {
+                        val startMin = toMin(slotData.start)
+                        val endMin = toMin(slotData.end)
+                        days[idx].add(Lesson(startMin, endMin, f[1], f.getOrElse(2) { "" }))
+                    }
                 }
             }
         }
@@ -79,7 +85,10 @@ class MainActivity : AppCompatActivity() {
         val daysText = days.indices
             .filter { days[it].isNotEmpty() }
             .joinToString("\n") { i ->
-                DAY_KEYS[i] + ";" + days[i].joinToString(";") { "${it.slot}|${it.subject}|${it.room}" }
+                DAY_KEYS[i] + ";" + days[i].joinToString(";") { lesson ->
+                    val slotNum = slots.firstOrNull { toMin(it.start) == lesson.start }?.num ?: "?"
+                    "$slotNum|${lesson.subject}|${lesson.room}"
+                }
             }
 
         prefs.edit()
@@ -114,7 +123,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderLessons() {
         lessonsBox.removeAllViews()
-        val list = days[selectedDay].sortedBy { toMin(slotStart(it.slot)) }
+        val list = days[selectedDay].sortedBy { it.start }
 
         if (list.isEmpty()) {
             lessonsBox.addView(TextView(this).apply { text = "В этот день уроков нет" })
@@ -122,8 +131,9 @@ class MainActivity : AppCompatActivity() {
         }
         list.forEach { l ->
             val room = if (l.room.isNotEmpty()) "  · каб. ${l.room}" else ""
+            val slotName = slots.firstOrNull { toMin(it.start) == l.start }?.num ?: ""
             lessonsBox.addView(TextView(this).apply {
-                text = "${l.slot}   ${l.subject}$room"
+                text = "$slotName   ${l.subject}$room"
                 textSize = 16f
                 setPadding(0, 20, 0, 20)
                 setOnClickListener { lessonDialog(l) }
@@ -199,7 +209,6 @@ class MainActivity : AppCompatActivity() {
         if (existing != null) {
             builder.setNeutralButton("Удалить") { _, _ ->
                 slots.remove(existing)
-                days.forEach { list -> list.removeAll { it.slot == existing.num } }
                 renderSlots()
                 renderLessons()
             }
@@ -208,15 +217,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renameSlot(old: String, new: String) {
-        days.forEach { list ->
-            for (i in list.indices) {
-                if (list[i].slot == old) list[i] = list[i].copy(slot = new)
-            }
-        }
+        // При переименовании просто пересобираем уроки
+        renderLessons()
     }
-
-    private fun slotStart(num: String): String =
-        slots.firstOrNull { it.num == num }?.start ?: "99:00"
 
     private fun lessonDialog(existing: Lesson?) {
         if (slots.isEmpty()) {
@@ -236,7 +239,7 @@ class MainActivity : AppCompatActivity() {
             sorted.map { "${it.num}   ${it.start}" }
         )
         if (existing != null) {
-            val i = sorted.indexOfFirst { it.num == existing.slot }
+            val i = sorted.indexOfFirst { toMin(it.start) == existing.start }
             if (i >= 0) spinner.setSelection(i)
         }
         val subjEdit = EditText(this).apply {
@@ -262,9 +265,9 @@ class MainActivity : AppCompatActivity() {
                     toast("Впиши предмет, без знаков ; и |")
                     return@setPositiveButton
                 }
-                val slotNum = sorted[spinner.selectedItemPosition].num
+                val selectedSlot = sorted[spinner.selectedItemPosition]
                 if (existing != null) days[selectedDay].remove(existing)
-                days[selectedDay].add(Lesson(slotNum, subj, room))
+                days[selectedDay].add(Lesson(toMin(selectedSlot.start), toMin(selectedSlot.end), subj, room))
                 renderLessons()
             }
 
