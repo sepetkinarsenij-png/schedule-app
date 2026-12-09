@@ -14,8 +14,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
-data class Slot(val num: String, val start: String, val end: String)
-
 class MainActivity : AppCompatActivity() {
 
     private val slots = mutableListOf<Slot>()
