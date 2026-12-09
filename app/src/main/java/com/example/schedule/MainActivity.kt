@@ -14,6 +14,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
+data class Slot(val num: String, val start: String, val end: String)
+
 class MainActivity : AppCompatActivity() {
 
     private val slots = mutableListOf<Slot>()
@@ -88,8 +90,6 @@ class MainActivity : AppCompatActivity() {
         toast("Сохранено")
     }
 
-    // ---------- Дни ----------
-
     private fun buildDayButtons() {
         dayRow.removeAllViews()
         dayButtons.clear()
@@ -130,8 +130,6 @@ class MainActivity : AppCompatActivity() {
             })
         }
     }
-
-    // ---------- Звонки ----------
 
     private fun renderSlots() {
         slotsBox.removeAllViews()
@@ -220,8 +218,6 @@ class MainActivity : AppCompatActivity() {
     private fun slotStart(num: String): String =
         slots.firstOrNull { it.num == num }?.start ?: "99:00"
 
-    // ---------- Урок ----------
-
     private fun lessonDialog(existing: Lesson?) {
         if (slots.isEmpty()) {
             toast("Сначала добавь звонки")
@@ -280,8 +276,6 @@ class MainActivity : AppCompatActivity() {
         }
         builder.show()
     }
-
-    // ---------- Помощники ----------
 
     private fun pickTime(current: String, onPick: (String) -> Unit) {
         val p = current.split(":")
