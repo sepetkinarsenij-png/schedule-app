@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
-data class Lesson(val start: Int, val end: Int, val subject: String, val room: String)
+data class Lesson(val slot: String, val subject: String, val room: String)
 
 object Parser {
     private val dayNames = mapOf(
