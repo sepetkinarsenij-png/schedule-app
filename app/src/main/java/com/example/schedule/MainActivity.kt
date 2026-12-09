@@ -15,7 +15,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 data class Slot(val num: String, val start: String, val end: String)
-data class Lesson(val slot: String, val subject: String, val room: String)
 
 class MainActivity : AppCompatActivity() {
 
