@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import android.content.Intent
 
 data class Slot(val num: String, val start: String, val end: String)
 data class Lesson(val slot: String, val subject: String, val room: String)
