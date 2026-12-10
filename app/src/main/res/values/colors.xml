@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0A0807</color>
+    <color name="card">#17110E</color>
+    <color name="orange">#FF7A1A</color>
+    <color name="orange_light">#FFB347</color>
+    <color name="text">#F4ECE6</color>
+    <color name="muted">#9A8A7F</color>
+</resources>
