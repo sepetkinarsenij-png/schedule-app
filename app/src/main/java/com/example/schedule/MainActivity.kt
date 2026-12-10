@@ -46,6 +46,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.addLesson).setOnClickListener { lessonDialog(null) }
         findViewById<Button>(R.id.save).setOnClickListener { saveData() }
 
+findViewById<Button>(R.id.openSettings).setOnClickListener {
+    startActivity(Intent(this, SettingsActivity::class.java))
+}
+
         renderSlots()
         renderDays()
     }
