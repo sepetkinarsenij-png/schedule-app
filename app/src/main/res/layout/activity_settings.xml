@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Размер виджета"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/sizeSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Выбери размер, потом растяни виджет на экране до этого размера. Он возьмёт настройки именно этого размера."
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Что показывать"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/cbSubject"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Название урока" />
+
+        <CheckBox
+            android:id="@+id/cbRoom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Кабинет" />
+
+        <CheckBox
+            android:id="@+id/cbStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Время начала" />
+
+        <CheckBox
+            android:id="@+id/cbTimer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Отсчёт до начала или конца" />
+
+        <CheckBox
+            android:id="@+id/cbClock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Часы" />
+
+        <CheckBox
+            android:id="@+id/cbDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Дата и день недели" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Выравнивание"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/alignSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/done"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Готово" />
+    </LinearLayout>
+</ScrollView>
