@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.RemoteViews
 import java.util.Calendar
 
-data class Lesson(val start: Int, val end: Int, val subject: String, val room: String)
+data class WLesson(val start: Int, val end: Int, val subject: String, val room: String)
 
 object Parser {
     private val dayNames = mapOf(
@@ -33,17 +33,18 @@ object Parser {
             p[0] to (s to e)
         }.toMap()
 
-    fun days(text: String, slots: Map<String, Pair<Int, Int>>): Map<Int, List<Lesson>> {
-        val result = mutableMapOf<Int, MutableList<Lesson>>()
+    fun days(text: String, slots: Map<String, Pair<Int, Int>>): Map<Int, List<WLesson>> {
+        val result = mutableMapOf<Int, MutableList<WLesson>>()
         for (line in text.lines()) {
             val p = line.split(";").map { it.trim() }
+            if (p.isEmpty()) continue
             val day = dayNames[p[0].lowercase().take(2)] ?: continue
             val list = result.getOrPut(day) { mutableListOf() }
             for (item in p.drop(1)) {
                 val f = item.split("|").map { it.trim() }
                 if (f.size < 2 || f[1].isEmpty()) continue
                 val (s, e) = slots[f[0]] ?: continue
-                list.add(Lesson(s, e, f[1], f.getOrElse(2) { "" }))
+                list.add(WLesson(s, e, f[1], f.getOrElse(2) { "" }))
             }
         }
         return result.mapValues { entry -> entry.value.sortedBy { it.start } }
@@ -63,14 +64,42 @@ class ScheduleWidget : AppWidgetProvider() {
             for (id in ids) manager.updateAppWidget(id, build(ctx))
         }
 
-        private fun at(now: Calendar, minute: Int, dayOffset: Int): Long {
-            val c = now.clone() as Calendar
+        // Возвращает миллисекунды для момента minute (минуты от полуночи) через dayOffset дней
+        private fun atMillis(minute: Int, dayOffset: Int): Long {
+            val c = Calendar.getInstance()
             c.add(Calendar.DAY_OF_YEAR, dayOffset)
             c.set(Calendar.HOUR_OF_DAY, minute / 60)
             c.set(Calendar.MINUTE, minute % 60)
             c.set(Calendar.SECOND, 0)
             c.set(Calendar.MILLISECOND, 0)
             return c.timeInMillis
+        }
+
+        private fun showLesson(
+            views: RemoteViews,
+            label: String,
+            lesson: WLesson,
+            timerTarget: Long?
+        ) {
+            views.setTextViewText(R.id.label, label)
+            views.setTextViewText(R.id.subject, lesson.subject)
+
+            val startText = String.format("%02d:%02d", lesson.start / 60, lesson.start % 60)
+            val roomText = if (lesson.room.isNotEmpty()) "Кабинет ${lesson.room} · " else ""
+            views.setTextViewText(R.id.room, roomText + "начало $startText")
+
+            if (timerTarget == null) {
+                views.setViewVisibility(R.id.timer, View.GONE)
+            } else {
+                views.setViewVisibility(R.id.timer, View.VISIBLE)
+                views.setChronometerCountDown(R.id.timer, true)
+                views.setChronometer(
+                    R.id.timer,
+                    SystemClock.elapsedRealtime() + (timerTarget - System.currentTimeMillis()),
+                    null,
+                    true
+                )
+            }
         }
 
         fun build(ctx: Context): RemoteViews {
@@ -83,50 +112,46 @@ class ScheduleWidget : AppWidgetProvider() {
             val dow = (now.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1 // Пн=1 ... Вс=7
             val mins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
 
-            val current = days[dow].orEmpty().firstOrNull { mins >= it.start && mins < it.end }
-
-            var next: Lesson? = null
-            var off = 0
-            while (next == null && off <= 7) {
-                val list = days[(dow - 1 + off) % 7 + 1].orEmpty()
-                next = if (off == 0) list.firstOrNull { it.start > mins } else list.firstOrNull()
-                if (next == null) off++
-            }
-            val nx = next
-
-            val lesson: Lesson
-            val label: String
-            val target: Long
+            // 1. Урок идёт прямо сейчас: отсчёт до его конца
+            val today = days[dow].orEmpty()
+            val current = today.firstOrNull { mins >= it.start && mins < it.end }
             if (current != null) {
-                lesson = current
-                label = "Сейчас, до конца"
-                target = at(now, current.end, 0)
-            } else if (nx != null) {
-                lesson = nx
-                label = "Ближайший урок"
-                target = at(now, nx.start, off)
-            } else {
-                views.setTextViewText(R.id.label, "Расписание")
-                views.setTextViewText(R.id.subject, "Уроков нет")
-                views.setTextViewText(R.id.room, "")
-                views.setViewVisibility(R.id.timer, View.GONE)
+                showLesson(
+                    views,
+                    "Идёт, до конца",
+                    current,
+                    atMillis(current.end, 0)
+                )
                 return views
             }
 
-            views.setViewVisibility(R.id.timer, View.VISIBLE)
-            views.setTextViewText(R.id.label, label)
-            views.setTextViewText(R.id.subject, lesson.subject)
-            views.setTextViewText(
-                R.id.room,
-                if (lesson.room.isNotEmpty()) "Кабинет ${lesson.room}" else ""
-            )
-            views.setChronometerCountDown(R.id.timer, true)
-            views.setChronometer(
-                R.id.timer,
-                SystemClock.elapsedRealtime() + (target - System.currentTimeMillis()),
-                null,
-                true
-            )
+            // 2. Ищем ближайший урок: сегодня позже сейчас, потом следующие дни
+            for (off in 0..7) {
+                val d = (dow - 1 + off) % 7 + 1
+                val list = days[d].orEmpty()
+                val found = if (off == 0) list.firstOrNull { it.start > mins } else list.firstOrNull()
+                if (found != null) {
+                    if (off == 0) {
+                        showLesson(
+                            views,
+                            "Следующий урок, до начала",
+                            found,
+                            atMillis(found.start, 0)
+                        )
+                    } else {
+                        // Дальше сегодня: отсчёта нет, просто время начала
+                        val label = if (off == 1) "Завтра" else "Ближайший урок"
+                        showLesson(views, label, found, null)
+                    }
+                    return views
+                }
+            }
+
+            // 3. Уроков нет вообще
+            views.setTextViewText(R.id.label, "Расписание")
+            views.setTextViewText(R.id.subject, "Уроков нет")
+            views.setTextViewText(R.id.room, "")
+            views.setViewVisibility(R.id.timer, View.GONE)
             return views
         }
     }
